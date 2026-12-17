@@ -1,0 +1,56 @@
+name: CI Semantic Versioning
+
+# Push to main -> lint + tests -> semantic-release decides the next version from the
+# commit messages (fix: -> X.Y.Z+1, feat: -> X.Y+1.0, BREAKING CHANGE -> X+1.0.0),
+# writes VERSION + CHANGELOG.md, tags vX.Y.Z and creates a GitHub release.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write       # push the release commit and the tag
+  issues: write
+  pull-requests: write
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format check
+        run: ruff format --check .
+      - name: Django tests
+        run: python manage.py test imagetools
+
+  release:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history (semantic-release needs all commits and tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install semantic-release and its plugins
+        run: >
+          npm install --no-save
+          semantic-release
+          @semantic-release/changelog
+          @semantic-release/exec
+          @semantic-release/git
+          conventional-changelog-conventionalcommits@9
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx semantic-release

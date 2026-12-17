@@ -1,0 +1,49 @@
+name: CD Cloud VM
+
+# Runs after "CI Semantic Versioning" succeeds on main. The job runs ON THE AZURE VM
+# (self-hosted runner, like the Week 11 in-class exercise): it builds the Docker image
+# of the new version and replaces the running container.
+on:
+  workflow_run:
+    workflows: ["CI Semantic Versioning"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:     # manual re-deploy from the Actions tab
+
+env:
+  CONTAINER: backend-cloud
+  PORT: "8000"
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: [self-hosted, linux]
+    steps:
+      - name: Pull main (includes the VERSION file written by the release)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Build the Docker image
+        run: |
+          VERSION=$(cat VERSION)
+          echo "Building backend-cloud:$VERSION"
+          docker build -t backend-cloud:"$VERSION" -t backend-cloud:latest .
+
+      - name: Replace the running container
+        run: |
+          docker rm -f "$CONTAINER" 2>/dev/null || true
+          docker run -d --name "$CONTAINER" --restart unless-stopped \
+            -p "$PORT":8000 backend-cloud:"$(cat VERSION)"
+
+      - name: Check that the new version answers
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fs "http://127.0.0.1:$PORT/"; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs --tail 50 "$CONTAINER"
+          exit 1
+
+      - name: Remove old images
+        run: docker image prune -f
