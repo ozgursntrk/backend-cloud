@@ -6,4 +6,5 @@ from imagetools import views
 urlpatterns = [
     re_path(r"^$", views.health),
     re_path(r"^get/resolution/?$", views.resolution),
+    re_path(r"^convert/grayscale/?$", views.grayscale),
 ]

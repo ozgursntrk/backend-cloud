@@ -32,3 +32,16 @@ def resolution_info(data: bytes) -> dict:
         "format": image.format,
         "size_bytes": len(data),
     }
+
+
+def to_grayscale_png(data: bytes) -> tuple[bytes, tuple[int, int]]:
+    """Any image -> 8-bit grayscale PNG (same size). Returns (png bytes, (width, height))."""
+    image = open_image(data)
+    if image.mode in ("RGBA", "LA", "P"):  # put transparent parts on white first
+        image = image.convert("RGBA")
+        background = Image.new("RGBA", image.size, (255, 255, 255, 255))
+        image = Image.alpha_composite(background, image)
+    gray = image.convert("L")
+    buffer = io.BytesIO()
+    gray.save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue(), gray.size
