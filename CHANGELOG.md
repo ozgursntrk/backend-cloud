@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0](https://github.com/ozgursntrk/backend-cloud/compare/v1.0.0...v1.1.0) (2026-12-17)
+
+### Features
+
+* add /convert/grayscale endpoint ([f4106bd](https://github.com/ozgursntrk/backend-cloud/commit/f4106bd7846f7b6ccdcbb48a55be50ad6d4a407d))
+
 ## 1.0.0 (2026-12-17)
 
 ### Features
